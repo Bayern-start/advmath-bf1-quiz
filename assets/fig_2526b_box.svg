@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 200" style="max-width:460px;width:100%;height:auto;background:#FFFDFB;border:1px solid #E6D5C3;border-radius:10px;">
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#B5332A" stroke-width="1.2" opacity="0.55"/>
+    </pattern>
+  </defs>
+  <!-- Left: 12x12 square sheet with 4 cut corners -->
+  <rect x="52" y="28" width="128" height="128" fill="#FBF3E1" stroke="#2A1E1B" stroke-width="1.8"/>
+  <!-- 4 corner cutouts -->
+  <rect x="52" y="28" width="26" height="26" fill="url(#hatch)" stroke="#B5332A" stroke-width="1.3"/>
+  <rect x="154" y="28" width="26" height="26" fill="url(#hatch)" stroke="#B5332A" stroke-width="1.3"/>
+  <rect x="52" y="130" width="26" height="26" fill="url(#hatch)" stroke="#B5332A" stroke-width="1.3"/>
+  <rect x="154" y="130" width="26" height="26" fill="url(#hatch)" stroke="#B5332A" stroke-width="1.3"/>
+  <!-- Inner dashed fold lines -->
+  <rect x="78" y="54" width="76" height="76" fill="none" stroke="#5E4B44" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <!-- Outer dimension 12 -->
+  <line x1="36" y1="28" x2="36" y2="156" stroke="#5E4B44" stroke-width="1.2"/>
+  <line x1="31" y1="28" x2="41" y2="28" stroke="#5E4B44" stroke-width="1.2"/>
+  <line x1="31" y1="156" x2="41" y2="156" stroke="#5E4B44" stroke-width="1.2"/>
+  <text x="15" y="96" font-family="Georgia,serif" font-size="14" fill="#2A1E1B">12</text>
+  <!-- Labels x and 12-2x -->
+  <text x="61" y="126" font-family="Georgia,serif" font-style="italic" font-size="13" fill="#B5332A">x</text>
+  <text x="82" y="147" font-family="Georgia,serif" font-style="italic" font-size="13" fill="#B5332A">x</text>
+  <text x="95" y="172" font-family="Georgia,serif" font-size="13" fill="#2A1E1B">12 - 2x</text>
+
+  <!-- Arrow -->
+  <path d="M 206 94 L 232 94 M 226 88 L 233 94 L 226 100" fill="none" stroke="#B5332A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Right: 3D open top box -->
+  <!-- Back & right walls -->
+  <polygon points="292,58 394,58 394,96 292,96" fill="#F5ECE3" stroke="#2A1E1B" stroke-width="1.5"/>
+  <!-- Bottom -->
+  <polygon points="264,132 366,132 394,96 292,96" fill="#FBF3E1" stroke="#2A1E1B" stroke-width="1.5"/>
+  <line x1="292" y1="96" x2="394" y2="96" stroke="#8C776E" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <!-- Left wall -->
+  <polygon points="264,94 292,58 292,96 264,132" fill="#EDE0D2" stroke="#2A1E1B" stroke-width="1.6"/>
+  <!-- Front wall -->
+  <polygon points="264,94 366,94 366,132 264,132" fill="#FBECE9" fill-opacity="0.9" stroke="#2A1E1B" stroke-width="1.8"/>
+  <!-- Right wall -->
+  <polygon points="366,94 394,58 394,96 366,132" fill="#F5ECE3" fill-opacity="0.82" stroke="#2A1E1B" stroke-width="1.7"/>
+  <!-- Height x -->
+  <text x="248" y="118" font-family="Georgia,serif" font-style="italic" font-size="15" fill="#B5332A">x</text>
+  <!-- Bottom width 12-2x -->
+  <text x="292" y="152" font-family="Georgia,serif" font-size="13" fill="#2A1E1B">12 - 2x</text>
+  <text x="278" y="180" font-family="system-ui,sans-serif" font-size="12" fill="#5E4B44">折起焊成无盖正方底盒</text>
+</svg>
