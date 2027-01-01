@@ -41,9 +41,28 @@
   const STORAGE_PREFIX = String(CFG.storagePrefix || "exam_quiz_default_v1").replace(/[^a-zA-Z0-9_-]/g, "_");
   const STORAGE_KEY = `${STORAGE_PREFIX}_state`;
   const CORE_STORAGE_KEY = `${STORAGE_PREFIX}_core`;
+  const DAILY_GREET_KEY = `${STORAGE_PREFIX}_daily_greet_date`;
   const IDB_NAME = `${STORAGE_PREFIX}_db`;
   const IDB_STORE = "kv";
   const IDB_STATE_KEY = "state_v2";
+
+  const LOVE_LETTER_CFG = Object.assign(
+    {
+      recipient: "陆佳欣",
+      badgeText: "For 陆佳欣",
+      modalTitle: "给陆佳欣的小纸条",
+      formulaCaption: "r = a(1 − sin θ)",
+      salutation: "亲爱的佳欣：",
+      paragraphs: [
+        "当你点开这个藏在积分号里的小彩蛋时，希望它能替我给你一个轻轻的拥抱。",
+        "愿你下笔有神，所求皆收敛，高数期末顺顺利利，永远开心。",
+      ],
+      signature: "一直陪在你身边的人",
+      dateLabel: "",
+      closeButtonText: "收好小纸条，继续加油",
+    },
+    window.LOVE_LETTER_CONFIG || {}
+  );
 
   const QUESTION_TYPES = (() => {
     const base = Array.isArray(CFG.questionTypes) && CFG.questionTypes.length ? CFG.questionTypes.slice() : [];
@@ -173,6 +192,12 @@
     else if (SUBJECT_NAME) document.title = `${SUBJECT_NAME} · 刷题与自测系统`;
     const brandTitle = document.getElementById("brandTitle");
     if (brandTitle) brandTitle.textContent = SUBJECT_NAME;
+    const brandDedication = document.getElementById("brandDedication");
+    if (brandDedication) {
+      const dedText = SUBJ.dedication || LOVE_LETTER_CFG.badgeText || "";
+      brandDedication.textContent = dedText;
+      brandDedication.classList.toggle("hidden", !dedText);
+    }
     const metaAppTitle = document.getElementById("metaAppTitle");
     if (metaAppTitle && SUBJ.shortTitle) metaAppTitle.setAttribute("content", SUBJ.shortTitle);
     const badgeEl = document.getElementById("headerBadge");
@@ -878,21 +903,65 @@
   // ------------------------------------------------------------------------
   // 4. 轻提示、可选轻粒子动效与里程碑庆祝弹窗（默认纯净无节日特效）
   // ------------------------------------------------------------------------
-  function showToast(msg, variant = "normal") {
+  function isLightFxEnabled() {
+    return FX.ambient === "none" ? true : !!state.ambient;
+  }
+
+  function showToast(msg, variant = "normal", durationMs = 2400) {
     const wrap = document.getElementById("toastWrap");
+    if (!wrap) return;
     const el = document.createElement("div");
-    el.className = `toast ${variant === "accent" ? "accent" : variant === "warn" ? "warn" : ""}`;
+    const cls =
+      variant === "accent"
+        ? "accent"
+        : variant === "warn"
+        ? "warn"
+        : variant === "warm"
+        ? "warm"
+        : "";
+    el.className = `toast ${cls}`.trim();
     el.textContent = msg;
     wrap.appendChild(el);
+    const stay = Math.max(1200, Number(durationMs) || 2400);
     setTimeout(() => {
-      el.style.opacity = "0";
-      el.style.transition = "opacity 0.25s";
-      setTimeout(() => el.remove(), 260);
-    }, 2400);
+      if (isLightFxEnabled()) {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      } else {
+        el.remove();
+      }
+    }, stay);
+  }
+
+  function getTimePeriodGreeting(date = new Date()) {
+    const h = date.getHours();
+    if (h >= 6 && h < 11) return "早安佳欣，今天的积分也一定能顺利收敛！";
+    if (h >= 11 && h < 18) return "午后刷题辛苦啦，佳欣记得喝口水再继续~";
+    if (h >= 18 && h < 23) return "晚上好佳欣，稳步推进，高数期末稳过！";
+    return "已经很晚啦佳欣，剩下的题明天再做，快去休息~";
+  }
+
+  function showDailyGreetingIfNeeded() {
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
+    let lastShown = "";
+    try {
+      lastShown = localStorage.getItem(DAILY_GREET_KEY) || "";
+    } catch {}
+    if (lastShown === todayKey) return;
+    try {
+      localStorage.setItem(DAILY_GREET_KEY, todayKey);
+    } catch {}
+    setTimeout(() => {
+      showToast(getTimePeriodGreeting(now), "warm", 4000);
+    }, 450);
   }
 
   function spawnSparkles(x, y) {
-    if (!FX.sparkles) return;
+    if (!FX.sparkles || !isLightFxEnabled()) return;
     const layer = document.getElementById("sparkleLayer");
     if (!layer) return;
     const icons = Array.isArray(FX.sparkleIcons) && FX.sparkleIcons.length ? FX.sparkleIcons : ["✨", "⭐", "🎯"];
@@ -913,6 +982,33 @@
     }
   }
 
+  function clearCelebrateFall() {
+    const layer = document.getElementById("celebrateFallLayer");
+    if (layer) layer.innerHTML = "";
+  }
+
+  function spawnCelebrateFall() {
+    const layer = document.getElementById("celebrateFallLayer");
+    if (!layer) return;
+    layer.innerHTML = "";
+    if (!isLightFxEnabled()) return;
+    const symbols = ["✦", "✧", "♡", "✨", "♡", "⋆"];
+    const count = 16;
+    for (let i = 0; i < count; i++) {
+      const item = document.createElement("span");
+      const sym = symbols[i % symbols.length];
+      item.className = `celebrate-fall-item${sym === "♡" ? " is-heart" : ""}`;
+      item.textContent = sym;
+      item.style.left = `${6 + Math.random() * 88}%`;
+      item.style.fontSize = `${12 + Math.random() * 7}px`;
+      item.style.setProperty("--fall-dur", `${2.8 + Math.random() * 2.0}s`);
+      item.style.setProperty("--fall-delay", `${Math.random() * 0.9}s`);
+      item.style.setProperty("--fall-drift", `${(Math.random() - 0.5) * 56}px`);
+      item.style.setProperty("--fall-rot", `${(Math.random() - 0.5) * 70}deg`);
+      layer.appendChild(item);
+    }
+  }
+
   function showCelebrateModal(icon, title, msg, sub = "") {
     if (FX.celebrationModal === false) return;
     document.getElementById("celebrateIcon").textContent = icon || "🎉";
@@ -920,7 +1016,53 @@
     document.getElementById("celebrateMsg").textContent = msg;
     document.getElementById("celebrateSub").textContent = sub;
     document.getElementById("celebrateModal").classList.remove("hidden");
+    spawnCelebrateFall();
     spawnSparkles(window.innerWidth * 0.5, window.innerHeight * 0.35);
+  }
+
+  function openLoveLetterModal() {
+    const modal = document.getElementById("loveLetterModal");
+    if (!modal) return;
+    const titleEl = document.getElementById("loveLetterTitle");
+    const capEl = document.getElementById("loveFormulaCaption");
+    const salEl = document.getElementById("loveLetterSalutation");
+    const bodyEl = document.getElementById("loveLetterBody");
+    const signEl = document.getElementById("loveLetterSign");
+    const dateEl = document.getElementById("loveLetterDate");
+    const closeBtn = document.getElementById("btnCloseLoveLetter");
+    const cardEl = modal.querySelector(".love-letter-card");
+
+    if (titleEl) titleEl.textContent = LOVE_LETTER_CFG.modalTitle || "给陆佳欣的小纸条";
+    if (capEl) capEl.textContent = LOVE_LETTER_CFG.formulaCaption || "r = a(1 − sin θ)";
+    if (salEl) salEl.textContent = LOVE_LETTER_CFG.salutation || "亲爱的佳欣：";
+    if (bodyEl) {
+      const paras = Array.isArray(LOVE_LETTER_CFG.paragraphs)
+        ? LOVE_LETTER_CFG.paragraphs
+        : [String(LOVE_LETTER_CFG.paragraphs || "")];
+      bodyEl.innerHTML = "";
+      paras.forEach((txt) => {
+        if (!txt) return;
+        const p = document.createElement("p");
+        p.textContent = txt;
+        bodyEl.appendChild(p);
+      });
+    }
+    if (signEl) signEl.textContent = LOVE_LETTER_CFG.signature || "";
+    if (dateEl) {
+      dateEl.textContent = LOVE_LETTER_CFG.dateLabel || "";
+      dateEl.classList.toggle("hidden", !LOVE_LETTER_CFG.dateLabel);
+    }
+    if (closeBtn) closeBtn.textContent = LOVE_LETTER_CFG.closeButtonText || "收好小纸条";
+
+    if (cardEl) {
+      cardEl.classList.remove("animate-draw");
+      if (isLightFxEnabled()) {
+        // 触发重排以重播心形线绘制动效（关闭轻动效时仅静态展示）
+        void cardEl.offsetWidth;
+        cardEl.classList.add("animate-draw");
+      }
+    }
+    modal.classList.remove("hidden");
   }
 
   let ambientRaf = null;
@@ -979,11 +1121,13 @@
 
   function applyAmbientUI() {
     const enabled = FX.ambient !== "none" && !!state.ambient;
+    document.documentElement.setAttribute("data-ambient", enabled ? "on" : "off");
     const btn = document.getElementById("btnAmbientToggle");
     const sBtn = document.getElementById("btnSettingAmbient");
     if (btn) btn.classList.toggle("active", enabled);
     if (sBtn) sBtn.textContent = enabled ? "已开启" : "已关闭";
     if (ambientCanvas) ambientCanvas.classList.toggle("ambient-off", !enabled);
+    if (!enabled) clearCelebrateFall();
     if (enabled && ambientCtx) {
       resizeAmbient();
       if (!particles.length) initParticles();
@@ -1135,13 +1279,20 @@
       state.celebratedChapters[chapterName] = true;
       saveState();
       showCelebrateModal(
-        "🏆",
-        `恭喜完成「${chapterName}」！`,
-        `本章全部 ${chQs.length} 道题均已掌握，复习进度稳步推进！`,
-        "继续保持当前节奏"
+        "🎉",
+        `阶段达成 · 攻克「${chapterName}」`,
+        `佳欣太棒了，这一阶段顺利拿下！本章全部 ${chQs.length} 道题均已掌握~`,
+        "每一步都在向高数满分收敛 ✨"
       );
     }
   }
+
+  const STREAK_PRAISE_MAP = {
+    3: "✨ 连对 3 题！佳欣的状态单调递增！",
+    5: "✨ 连对 5 题！导数恒大于 0，越来越稳！",
+    10: "✨ 连对 10 题！满分的极限正在向佳欣收敛！",
+    15: "✨ 连对 15 题！佳欣的实力无界发散，高数稳稳拿捏！",
+  };
 
   function recordOutcome(qid, outcome, chosenKey = null, clickEvent = null) {
     const q = Q_BY_ID.get(qid);
@@ -1156,6 +1307,8 @@
       state.streak = (state.streak || 0) + 1;
       if (state.streak > (state.bestStreak || 0)) state.bestStreak = state.streak;
 
+      const streakPraise = STREAK_PRAISE_MAP[state.streak] || "";
+
       // 错题消灭模式：同一错题连续答对 2 次自动移出
       if (prev.status === "wrong") {
         prev.clearStreak = (prev.clearStreak || 0) + 1;
@@ -1163,17 +1316,19 @@
           prev.status = "mastered";
           prev.clearStreak = 0;
           prev.nextReviewAt = now + Number(SR_MIN.mastered || 4320) * 60000;
-          showToast("🎉 连续答对 2 次！已将该错题自动移出错题本！", "accent");
+          showToast(streakPraise || "🎉 连续答对 2 次！已将该错题自动移出错题本！", streakPraise ? "warm" : "accent", streakPraise ? 3400 : 2400);
           spawnSparkles(clickEvent?.clientX, clickEvent?.clientY);
         } else {
           prev.nextReviewAt = now + Number(SR_MIN.wrongClear1 || 60) * 60000;
-          showToast("🔥 错题消灭进度 1/2！再答对 1 次就彻底移出！", "accent");
+          showToast(streakPraise || "🔥 错题消灭进度 1/2！再答对 1 次就彻底移出！", streakPraise ? "warm" : "accent", streakPraise ? 3400 : 2400);
         }
       } else {
         prev.status = "mastered";
         prev.nextReviewAt = now + Number(SR_MIN.mastered || 4320) * 60000;
         spawnSparkles(clickEvent?.clientX, clickEvent?.clientY);
-        if (Array.isArray(FX.encouragements) && FX.encouragements.length && Math.random() < 0.6) {
+        if (streakPraise) {
+          showToast(streakPraise, "warm", 3400);
+        } else if (Array.isArray(FX.encouragements) && FX.encouragements.length && Math.random() < 0.6) {
           showToast(FX.encouragements[Math.floor(Math.random() * FX.encouragements.length)], "accent");
         }
       }
@@ -1181,9 +1336,9 @@
       const milestone = Number(FX.streakMilestone || 5);
       if (milestone > 0 && state.streak > 0 && state.streak % milestone === 0) {
         showCelebrateModal(
-          "🎯",
-          `连续答对 ${state.streak} 题！`,
-          "思路清晰，保持当前做题节奏！",
+          "🎉",
+          `阶段达成 · 连对 ${state.streak} 题！`,
+          "佳欣太棒了，这一阶段顺利拿下！",
           `当前最高连对纪录：${state.bestStreak} 题`
         );
       }
@@ -5314,13 +5469,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>${SUBJECT_NAME} · 个人考前急救册</title>
+<title>陆佳欣专属 · 高等数学考前急救册</title>
 <style>
   body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1F2937; margin: 20px auto; max-width: 860px; line-height: 1.65; padding: 0 16px; }
-  .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #EFF2F6; border-radius: 10px; margin-bottom: 18px; }
-  .btn { padding: 8px 16px; border: none; border-radius: 8px; background: #2F5D8A; color: #FFF; font-weight: 700; cursor: pointer; }
-  h1 { margin: 0 0 6px; font-size: 22px; color: #1F2937; }
-  .sub { font-size: 13px; color: #4B5563; margin-bottom: 18px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #F5ECE3; border: 1px solid #E6D5C3; border-radius: 10px; margin-bottom: 18px; }
+  .btn { padding: 8px 16px; border: none; border-radius: 8px; background: #B5332A; color: #FFF; font-weight: 700; cursor: pointer; }
+  .cover-head { border-bottom: 2px solid #E6D5C3; padding-bottom: 12px; margin-bottom: 18px; }
+  .cover-tag { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; color: #B5332A; background: #FBECE9; border: 1px solid #E8BCB5; border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+  h1 { margin: 0 0 6px; font-size: 22px; color: #2A1E1B; }
+  .sub { font-size: 13px; color: #5E4B44; margin: 0; }
   .card { border: 1px solid #D1D5DB; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; break-inside: avoid; }
   .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: #2F5D8A; border-bottom: 1px dashed #D1D5DB; padding-bottom: 6px; margin-bottom: 8px; }
   .tags { color: #C94652; font-weight: 700; }
@@ -5334,17 +5491,22 @@
   .sketch img { max-width: 100%; height: auto; display: block; }
   .m-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; font-size: 0.9em; }
   .m-frac .m-num { border-bottom: 1px solid currentColor; padding: 0 3px; }
+  .blessing-footer { margin-top: 28px; padding: 14px 16px; border-top: 1px dashed #D2BAA2; text-align: center; font-size: 14px; color: #5E4B44; font-family: "Kaiti SC", "STKaiti", "Songti SC", Georgia, serif; letter-spacing: 0.04em; break-inside: avoid; }
   @media print { .toolbar { display: none; } body { margin: 0; max-width: none; } }
 </style>
 </head>
 <body>
   <div class="toolbar">
-    <span><strong>${SUBJECT_NAME}</strong> · 个人考前急救册（共 ${picked.length} 题）</span>
+    <span><strong>陆佳欣专属 · 高等数学考前急救册</strong>（共 ${picked.length} 题）</span>
     <button class="btn" onclick="window.print()">🖨️ 打印 / 存储为 PDF</button>
   </div>
-  <h1>${SUBJECT_NAME} · 个人考前急救册</h1>
-  <div class="sub">导出时间：${new Date().toLocaleString("zh-CN")} · 共收录错题/需巩固/收藏/笔记与圈画题 ${picked.length} 道</div>
+  <header class="cover-head">
+    <div class="cover-tag">For 陆佳欣 · ${SUBJECT_NAME}</div>
+    <h1>陆佳欣专属 · 高等数学考前急救册</h1>
+    <div class="sub">导出时间：${new Date().toLocaleString("zh-CN")} · 共收录错题/需巩固/收藏/笔记与圈画题 ${picked.length} 道</div>
+  </header>
   ${cardsHtml}
+  <footer class="blessing-footer">祝陆佳欣高数期末考的全会、蒙的全对，永远开心。</footer>
 </body>
 </html>`;
 
@@ -5411,16 +5573,65 @@
 
   // 通用弹窗关闭
   document.querySelectorAll(".modal-close").forEach((btn) => {
-    btn.onclick = () => document.getElementById(btn.dataset.close).classList.add("hidden");
+    btn.onclick = () => {
+      const target = document.getElementById(btn.dataset.close);
+      if (target) target.classList.add("hidden");
+      if (btn.dataset.close === "celebrateModal") clearCelebrateFall();
+    };
   });
   document.querySelectorAll(".modal").forEach((m) => {
     m.addEventListener("click", (e) => {
-      if (e.target === m) m.classList.add("hidden");
+      if (e.target === m) {
+        m.classList.add("hidden");
+        if (m.id === "celebrateModal") clearCelebrateFall();
+      }
     });
   });
   document.getElementById("btnCloseCelebrate").onclick = () => {
     document.getElementById("celebrateModal").classList.add("hidden");
+    clearCelebrateFall();
   };
+  const btnCloseLoveLetter = document.getElementById("btnCloseLoveLetter");
+  if (btnCloseLoveLetter) {
+    btnCloseLoveLetter.onclick = () => {
+      document.getElementById("loveLetterModal").classList.add("hidden");
+    };
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const loveModal = document.getElementById("loveLetterModal");
+      if (loveModal && !loveModal.classList.contains("hidden")) {
+        loveModal.classList.add("hidden");
+      }
+    }
+  });
+
+  // 隐藏彩蛋：连续点击左上角「∫」图标 3 次弹出「给陆佳欣的小纸条」
+  (function bindIntegralEasterEgg() {
+    const logoEl = document.getElementById("brandLogo");
+    if (!logoEl) return;
+    let tapCount = 0;
+    let resetTimer = null;
+    const handleTap = () => {
+      tapCount += 1;
+      clearTimeout(resetTimer);
+      if (tapCount >= 3) {
+        tapCount = 0;
+        openLoveLetterModal();
+        return;
+      }
+      resetTimer = setTimeout(() => {
+        tapCount = 0;
+      }, 1500);
+    };
+    logoEl.addEventListener("click", handleTap);
+    logoEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleTap();
+      }
+    });
+  })();
 
   window.addEventListener("resize", () => {
     if (state.ambient && FX.ambient !== "none") resizeAmbient();
@@ -5487,6 +5698,7 @@
     !!state.activeExam;
   applyLoadedStateToUI(syncHadProgress);
   updateSaveBadge("ok");
+  showDailyGreetingIfNeeded();
 
   // 异步从 IndexedDB 加载完整记录（含超出 localStorage 5MB 上限的手写笔记、题干/解析圈画与模考手写作答）
   idbGet(IDB_STATE_KEY).then((idbData) => {

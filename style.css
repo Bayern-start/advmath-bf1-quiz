@@ -2925,3 +2925,284 @@ mark.kb-hl.current {
   .dash-hero-actions { width: 100%; }
   .due-cta-btn { width: 100%; }
 }
+
+/* ==========================================================================
+   专属陪伴与克制浪漫元素样式（严格适配浅色/深色主题与轻动效开关）
+   ========================================================================== */
+.brand-logo {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 10px;
+  transition: transform 0.16s ease;
+}
+.brand-logo:active {
+  transform: scale(0.94);
+}
+.brand-logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 1px;
+  line-height: 1.15;
+}
+.brand-dedication {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brand-dedication::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+@media (max-width: 520px) {
+  .brand-dedication {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* 温暖时段问候与连对夸夸轻提示 */
+.toast {
+  max-width: min(92vw, 460px);
+  text-align: center;
+  line-height: 1.45;
+}
+.toast.warm {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--primary-border);
+  box-shadow: var(--shadow-md);
+  font-weight: 600;
+}
+[data-theme="dark"] .toast.warm {
+  background: var(--bg-elevated);
+  border-color: var(--accent-border);
+}
+
+/* 里程碑弹窗柔和星光/爱心飘落层 */
+#celebrateModal {
+  overflow: hidden;
+}
+.celebrate-card {
+  position: relative;
+  z-index: 2;
+}
+.celebrate-fall-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.celebrate-fall-item {
+  position: absolute;
+  top: -28px;
+  font-size: 15px;
+  opacity: 0;
+  color: var(--accent);
+  will-change: transform, opacity;
+  animation: gentleFall var(--fall-dur, 3.6s) ease-in var(--fall-delay, 0s) forwards;
+}
+.celebrate-fall-item.is-heart {
+  color: var(--primary);
+}
+@keyframes gentleFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.85);
+  }
+  15% {
+    opacity: 0.82;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fall-drift, 18px), 88vh, 0) rotate(var(--fall-rot, 24deg)) scale(1.05);
+  }
+}
+
+/* 隐藏彩蛋：给陆佳欣的小纸条弹窗 */
+.love-letter-card {
+  position: relative;
+  max-width: 460px;
+  width: min(92vw, 460px);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 26px 24px 22px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-elevated) 100%);
+  border: 1.5px solid var(--primary-border);
+  box-shadow: var(--shadow-lg);
+  animation: letterFadeIn 0.28s ease;
+}
+@keyframes letterFadeIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.love-letter-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.love-cardioid-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.love-cardioid-svg {
+  display: block;
+  overflow: visible;
+}
+.cardioid-axis {
+  stroke: var(--border-strong);
+  stroke-width: 0.85;
+  stroke-dasharray: 2.5 2.5;
+  opacity: 0.55;
+}
+.cardioid-curve {
+  fill: var(--primary-soft);
+  fill-opacity: 0.55;
+  stroke: var(--primary);
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 0;
+}
+.love-letter-card.animate-draw .cardioid-curve {
+  animation: cardioidDraw 1.35s ease-out forwards;
+}
+@keyframes cardioidDraw {
+  from {
+    stroke-dashoffset: 240;
+    fill-opacity: 0;
+  }
+  75% {
+    fill-opacity: 0.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+    fill-opacity: 0.55;
+  }
+}
+.cardioid-origin {
+  fill: var(--accent);
+}
+.love-formula-caption {
+  margin-top: 2px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.love-letter-title {
+  margin: 4px 0 14px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+}
+.love-letter-paper {
+  text-align: left;
+  padding: 18px 20px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  font-family: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", Georgia, serif;
+  color: var(--text-main);
+}
+[data-theme="dark"] .love-letter-paper {
+  background: rgba(20, 17, 18, 0.55);
+  box-shadow: none;
+}
+.love-letter-salutation {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 10px;
+}
+.love-letter-body {
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--text-main);
+}
+.love-letter-body p {
+  margin: 0 0 10px;
+  text-indent: 2em;
+}
+.love-letter-body p:last-child {
+  margin-bottom: 0;
+}
+.love-letter-sign-wrap {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  text-align: right;
+}
+.love-letter-sign {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.love-letter-date {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: -apple-system, "PingFang SC", sans-serif;
+}
+
+@media (max-width: 520px) {
+  .love-letter-card {
+    padding: 22px 16px 18px;
+  }
+  .love-letter-paper {
+    padding: 14px 15px 12px;
+  }
+  .love-letter-body {
+    font-size: 14.5px;
+    line-height: 1.78;
+  }
+}
+
+/* 严格遵循「✨轻动效」开关：关闭时仅展示静态样式 */
+[data-ambient="off"] .toast,
+[data-ambient="off"] .milestone-burst,
+[data-ambient="off"] .love-letter-card,
+[data-ambient="off"] .love-letter-card.animate-draw .cardioid-curve,
+[data-ambient="off"] .celebrate-fall-item,
+[data-ambient="off"] .sparkle-pt {
+  animation: none !important;
+}
+[data-ambient="off"] .brand-logo {
+  transition: none !important;
+}
+[data-ambient="off"] .celebrate-fall-layer {
+  display: none;
+}
+
