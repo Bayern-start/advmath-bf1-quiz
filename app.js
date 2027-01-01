@@ -42,9 +42,90 @@
   const STORAGE_KEY = `${STORAGE_PREFIX}_state`;
   const CORE_STORAGE_KEY = `${STORAGE_PREFIX}_core`;
   const DAILY_GREET_KEY = `${STORAGE_PREFIX}_daily_greet_date`;
+  const PALM_REJECT_KEY = `${STORAGE_PREFIX}_palm_reject`;
   const IDB_NAME = `${STORAGE_PREFIX}_db`;
   const IDB_STORE = "kv";
   const IDB_STATE_KEY = "state_v2";
+
+  // 手写防误触（默认开启：仅电容笔/手写笔与鼠标可书写，手掌/手指触碰画板不留痕）
+  let palmRejectEnabled = (() => {
+    try {
+      const saved = localStorage.getItem(PALM_REJECT_KEY);
+      if (saved === "0") return false;
+      if (saved === "1") return true;
+    } catch {}
+    return true;
+  })();
+
+  function isPalmRejectEnabled() {
+    return !!palmRejectEnabled;
+  }
+
+  function canPointerDraw(e) {
+    if (!palmRejectEnabled) return true;
+    return e.pointerType !== "touch";
+  }
+
+  function isStylusTouchEvent(e) {
+    const lists = [e.touches, e.changedTouches];
+    for (const list of lists) {
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && list[i].touchType === "stylus") return true;
+      }
+    }
+    return false;
+  }
+
+  function applyPalmRejectUI() {
+    const on = !!palmRejectEnabled;
+    document.documentElement.setAttribute("data-palm-reject", on ? "on" : "off");
+    document.querySelectorAll("[data-palm-reject-toggle]").forEach((btn) => {
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "🛡️ 防误触" : "🖐️ 防误触关";
+    });
+    const settingBtn = document.getElementById("btnSettingPalmReject");
+    if (settingBtn) {
+      settingBtn.classList.toggle("active", on);
+      settingBtn.textContent = on ? "已开启" : "已关闭";
+    }
+    const scratchHint = document.getElementById("scratchPanHint");
+    if (scratchHint) {
+      scratchHint.textContent = on
+        ? "🛡️ 防误触已开启：仅电容笔可书写，手碰不留痕 · 双指可随时拖动缩放"
+        : "无限画布：手指与电容笔均可书写，双指可随时拖动缩放，或点「✋ 拖动」单指拖移";
+    }
+    const hnPh = document.getElementById("hnPlaceholder");
+    if (hnPh) {
+      hnPh.textContent = on
+        ? "🛡️ 防误触已开启：仅电容笔可书写，手碰不留痕 · 双指可自由缩放拖移（每题自动保存）"
+        : "✏️ 无限可拖动画板：手指与电容笔均可书写，双指或点「✋ 拖动」可自由拖移缩放（每题自动保存）";
+    }
+    const exHnPh = document.getElementById("exHnPlaceholder");
+    if (exHnPh) {
+      exHnPh.textContent = on
+        ? "🛡️ 防误触已开启：仅电容笔可写解题步骤，手碰不留痕 · 双指可自由缩放拖移（自动保存）"
+        : "✏️ 无限可拖动作答板：手指与电容笔均可书写，双指或点「✋ 拖动」可自由拖移缩放（自动保存）";
+    }
+  }
+
+  function togglePalmReject() {
+    palmRejectEnabled = !palmRejectEnabled;
+    try {
+      localStorage.setItem(PALM_REJECT_KEY, palmRejectEnabled ? "1" : "0");
+    } catch {}
+    applyPalmRejectUI();
+    if (typeof showToast === "function") {
+      showToast(
+        palmRejectEnabled
+          ? "🛡️ 已开启防误触：仅电容笔可书写，手掌触碰不留痕"
+          : "✍️ 已关闭防误触：手指与电容笔均可书写",
+        palmRejectEnabled ? "warm" : "normal",
+        2800
+      );
+    }
+  }
 
   const LOVE_LETTER_CFG = Object.assign(
     {
@@ -1569,6 +1650,7 @@
              <button id="${ids.hl}" class="stem-tool-btn ${prefs.mode === "hl" ? "active" : ""}" type="button">🖍️ 荧光</button>
              <button id="${ids.eraser}" class="stem-tool-btn ${prefs.mode === "eraser" ? "active" : ""}" type="button">🧽 擦</button>
              <button id="${ids.size}" class="stem-tool-btn" type="button">${overlaySizeLabels[prefs.sizeIdx] || "细"}</button>
+             <button class="stem-tool-btn ${isPalmRejectEnabled() ? "active" : ""}" data-palm-reject-toggle type="button" aria-pressed="${isPalmRejectEnabled() ? "true" : "false"}" title="防误触：开启后仅电容笔/鼠标可圈画，手掌触碰不留痕">${isPalmRejectEnabled() ? "🛡️ 防误触" : "🖐️ 防误触关"}</button>
              <button id="${ids.undo}" class="stem-tool-btn" type="button">↩️ 撤销</button>
              <button id="${ids.clear}" class="stem-tool-btn danger" type="button">🗑️ 清空</button>
              <button id="${ids.visible}" class="stem-tool-btn" type="button">${prefs.visible === false ? "👁️ 显示" : "🙈 隐藏"}</button>
@@ -1762,6 +1844,7 @@
             <button id="btnHnSize" class="hn-btn" type="button">${hnSizeLabels[hnPrefs.sizeIdx]}</button>
             <button id="btnHnEraser" class="hn-btn" type="button">🧽 擦</button>
             <button id="btnHnPan" class="hn-btn" type="button" title="拖动画布（也支持随时双指拖动缩放）">✋ 拖动</button>
+            <button id="btnHnPalmReject" class="hn-btn ${isPalmRejectEnabled() ? "active" : ""}" data-palm-reject-toggle type="button" aria-pressed="${isPalmRejectEnabled() ? "true" : "false"}" title="防误触：开启后仅电容笔/鼠标可书写，手掌触碰不留痕">${isPalmRejectEnabled() ? "🛡️ 防误触" : "🖐️ 防误触关"}</button>
             <button id="btnHnUndo" class="hn-btn" type="button">↩️ 撤销</button>
             <button id="btnHnClear" class="hn-btn danger" type="button">🗑️ 清空</button>
             <button id="btnHnBg" class="hn-btn" type="button">${hnBgLabels[hnPrefs.bg] || "📃 横线"}</button>
@@ -1771,7 +1854,7 @@
           <div id="hnCanvasWrap" class="hn-canvas-wrap bg-${hnPrefs.bg}" style="height:${hnHeights[hnPrefs.heightIdx] || 340}px;">
             <canvas id="hnCanvas" class="hn-canvas"></canvas>
             <div id="hnPlaceholder" class="hn-placeholder ${handStrokes.length ? "hidden" : ""}">
-              ✏️ 无限可拖动画板：普通电容笔直接写答案与笔记，双指或点「✋ 拖动」可自由拖移缩放（每题自动保存）
+              ${isPalmRejectEnabled() ? "🛡️ 防误触已开启：仅电容笔可书写，手碰不留痕 · 双指可自由缩放拖移（每题自动保存）" : "✏️ 无限可拖动画板：手指与电容笔均可书写，双指或点「✋ 拖动」可自由拖移缩放（每题自动保存）"}
             </div>
             <div class="hn-hud" aria-label="笔记画布导航">
               <button id="btnHnZoomOut" class="hn-hud-btn" type="button" title="缩小">－</button>
@@ -2123,9 +2206,13 @@
       return [Math.round(nx * 10) / 10, Math.round(ny * 10) / 10];
     }
 
-    function endStroke() {
+    let activePointerId = null;
+
+    function endStroke(e) {
+      if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
       if (!drawing) return;
       drawing = false;
+      activePointerId = null;
       if (curStroke && curStroke.p.length) {
         strokes.push(curStroke);
         if (strokes.length > 150) strokes.shift();
@@ -2136,11 +2223,13 @@
         curStroke = null;
       }
     }
-    setFlush(endStroke);
+    setFlush(() => endStroke());
 
     canvas.addEventListener("pointerdown", (e) => {
       if (!ui[activeKey]) return;
+      if (!canPointerDraw(e)) return;
       if (e.isPrimary === false) return;
+      if (drawing && activePointerId !== null && activePointerId !== e.pointerId) return;
       e.preventDefault();
       e.stopPropagation();
       if (prefs.visible === false) {
@@ -2150,6 +2239,7 @@
       }
       try { canvas.setPointerCapture(e.pointerId); } catch {}
       drawing = true;
+      activePointerId = e.pointerId;
       const pt = toNorm(e);
       curStroke = {
         m: prefs.mode || "pen",
@@ -2162,7 +2252,8 @@
 
     canvas.addEventListener("pointermove", (e) => {
       if (!drawing || !curStroke) return;
-      if (e.isPrimary === false) return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      if (!canPointerDraw(e)) return;
       e.preventDefault();
       e.stopPropagation();
       const pt = toNorm(e);
@@ -2177,15 +2268,24 @@
 
     canvas.addEventListener("pointerup", endStroke);
     canvas.addEventListener("pointercancel", endStroke);
-    // 兼容普通电容笔（iPad Safari 触发 touch 事件）：单指/电容笔圈画时阻止滚动、长按选字与放大镜
+    // 防误触开启时放行手指滚动页面，仅对电容笔触控（或关闭防误触后的单指）阻止默认滚动与放大镜
     canvas.addEventListener("touchstart", (e) => {
-      if (ui[activeKey] && e.touches.length === 1) e.preventDefault();
+      if (!ui[activeKey]) return;
+      if (!isPalmRejectEnabled() ? e.touches.length === 1 : isStylusTouchEvent(e)) {
+        e.preventDefault();
+      }
     }, { passive: false });
     canvas.addEventListener("touchmove", (e) => {
-      if (ui[activeKey] && e.touches.length === 1) e.preventDefault();
+      if (!ui[activeKey]) return;
+      if (!isPalmRejectEnabled() ? e.touches.length === 1 : isStylusTouchEvent(e)) {
+        e.preventDefault();
+      }
     }, { passive: false });
     canvas.addEventListener("touchend", (e) => {
-      if (ui[activeKey]) e.preventDefault();
+      if (!ui[activeKey]) return;
+      if (!isPalmRejectEnabled() || isStylusTouchEvent(e)) {
+        e.preventDefault();
+      }
     }, { passive: false });
     canvas.addEventListener("contextmenu", (e) => {
       if (ui[activeKey]) e.preventDefault();
@@ -2498,9 +2598,13 @@
       };
     }
 
+    let drawPointerId = null;
+    let panPointerId = null;
+
     function endStroke() {
       if (!drawing) return;
       drawing = false;
+      drawPointerId = null;
       if (curStroke && curStroke.p.length) {
         strokes.push(curStroke);
         if (strokes.length > maxStrokes) strokes.shift();
@@ -2516,13 +2620,76 @@
     canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      try { canvas.setPointerCapture(e.pointerId); } catch {}
       const rect = canvas.getBoundingClientRect();
       const lx = e.clientX - rect.left;
       const ly = e.clientY - rect.top;
-      pointers.set(e.pointerId, { x: lx, y: ly });
+      const palmReject = isPalmRejectEnabled();
+      const isTouch = e.pointerType === "touch";
 
-      // 双指随时拖动 + 缩放（自动撤销刚落下的第一指误触点）
+      if (palmReject && isTouch) {
+        // 防误触开启时：电容笔正在书写，完全忽略手掌/手指误触
+        if (drawing) return;
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        pointers.set(e.pointerId, { x: lx, y: ly });
+        if (pointers.size >= 2) {
+          panning = false;
+          panPointerId = null;
+          panStart = null;
+          canvas.classList.remove("panning");
+          const m = getTwoMetrics();
+          if (m) {
+            pinchState = { dist: m.dist, midX: m.midX, midY: m.midY, viewX, viewY, zoom };
+          }
+          return;
+        }
+        if (toolMode === "pan") {
+          panning = true;
+          panPointerId = e.pointerId;
+          canvas.classList.add("panning");
+          panStart = { x: lx, y: ly, viewX, viewY };
+        }
+        // 单指/手掌在笔或橡皮模式下不留任何痕迹
+        return;
+      }
+
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+
+      if (palmReject && !isTouch) {
+        if (toolMode === "pan" || e.button === 1 || e.button === 2) {
+          panning = true;
+          panPointerId = e.pointerId;
+          canvas.classList.add("panning");
+          panStart = { x: lx, y: ly, viewX, viewY };
+          return;
+        }
+        // 电容笔/鼠标落笔优先：清理先前残余触控手势并开始书写
+        if (drawing && drawPointerId !== null && drawPointerId !== e.pointerId) return;
+        pinchState = null;
+        panning = false;
+        panPointerId = null;
+        panStart = null;
+        canvas.classList.remove("panning");
+        pointers.clear();
+        drawing = true;
+        drawPointerId = e.pointerId;
+        strokeStartTime = Date.now();
+        const baseSize = sizes[prefs.sizeIdx] || 2.2;
+        const penFactor = e.pointerType === "pen" && e.pressure > 0 ? 0.78 + e.pressure * 0.55 : 1;
+        const pt = toLogicalFromClient(e.clientX, e.clientY);
+        curStroke = {
+          m: toolMode,
+          c: prefs.color,
+          s: Math.round(((baseSize * penFactor) / zoom) * 10) / 10,
+          p: [pt],
+        };
+        if (placeholder) placeholder.classList.add("hidden");
+        applyTransform();
+        drawCompactStroke(ctx, curStroke);
+        return;
+      }
+
+      // 防误触关闭：保留原有单指书写 + 双指缩放拖动逻辑
+      pointers.set(e.pointerId, { x: lx, y: ly });
       if (pointers.size >= 2) {
         if (drawing) {
           const quickDot = Date.now() - strokeStartTime < 180 || (curStroke && curStroke.p.length <= 4);
@@ -2532,10 +2699,12 @@
             persistStrokes();
           }
           drawing = false;
+          drawPointerId = null;
           curStroke = null;
           redrawAll();
         }
         panning = false;
+        panPointerId = null;
         const m = getTwoMetrics();
         if (m) {
           pinchState = { dist: m.dist, midX: m.midX, midY: m.midY, viewX, viewY, zoom };
@@ -2545,12 +2714,14 @@
 
       if (toolMode === "pan" || e.button === 1 || e.button === 2) {
         panning = true;
+        panPointerId = e.pointerId;
         canvas.classList.add("panning");
         panStart = { x: lx, y: ly, viewX, viewY };
         return;
       }
 
       drawing = true;
+      drawPointerId = e.pointerId;
       strokeStartTime = Date.now();
       const baseSize = sizes[prefs.sizeIdx] || 2.2;
       const penFactor = e.pointerType === "pen" && e.pressure > 0 ? 0.78 + e.pressure * 0.55 : 1;
@@ -2567,15 +2738,18 @@
     });
 
     canvas.addEventListener("pointermove", (e) => {
-      if (!pointers.has(e.pointerId)) return;
+      const isActiveDraw = drawing && e.pointerId === drawPointerId;
+      const isActivePan = panning && e.pointerId === panPointerId;
+      const isTracked = pointers.has(e.pointerId);
+      if (!isActiveDraw && !isActivePan && !isTracked) return;
       e.preventDefault();
       e.stopPropagation();
       const rect = canvas.getBoundingClientRect();
       const lx = e.clientX - rect.left;
       const ly = e.clientY - rect.top;
-      pointers.set(e.pointerId, { x: lx, y: ly });
+      if (isTracked) pointers.set(e.pointerId, { x: lx, y: ly });
 
-      if (pointers.size >= 2 && pinchState) {
+      if (!drawing && pointers.size >= 2 && pinchState) {
         const m = getTwoMetrics();
         if (!m) return;
         const ps = pinchState;
@@ -2589,14 +2763,14 @@
         return;
       }
 
-      if (panning && panStart) {
+      if (isActivePan && panStart) {
         viewX = panStart.viewX + (lx - panStart.x);
         viewY = panStart.viewY + (ly - panStart.y);
         redrawAll();
         return;
       }
 
-      if (!drawing || !curStroke) return;
+      if (!isActiveDraw || !curStroke) return;
       const pt = toLogicalFromClient(e.clientX, e.clientY);
       const pts = curStroke.p;
       const last = pts[pts.length - 1];
@@ -2637,12 +2811,13 @@
     function handleUp(e) {
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchState = null;
-      if (panning && pointers.size === 0) {
+      if (panning && (e.pointerId === panPointerId || pointers.size === 0)) {
         panning = false;
+        panPointerId = null;
         panStart = null;
         canvas.classList.remove("panning");
       }
-      if (drawing && pointers.size === 0) {
+      if (drawing && e.pointerId === drawPointerId) {
         endStroke();
       }
     }
@@ -3237,6 +3412,7 @@
               <button id="btnExHnSize" class="hn-btn" type="button">${exSizeLabels[exPrefs.sizeIdx]}</button>
               <button id="btnExHnEraser" class="hn-btn" type="button">🧽 擦</button>
               <button id="btnExHnPan" class="hn-btn" type="button" title="拖动画布（也支持随时双指拖动缩放）">✋ 拖动</button>
+              <button id="btnExHnPalmReject" class="hn-btn ${isPalmRejectEnabled() ? "active" : ""}" data-palm-reject-toggle type="button" aria-pressed="${isPalmRejectEnabled() ? "true" : "false"}" title="防误触：开启后仅电容笔/鼠标可书写，手掌触碰不留痕">${isPalmRejectEnabled() ? "🛡️ 防误触" : "🖐️ 防误触关"}</button>
               <button id="btnExHnUndo" class="hn-btn" type="button">↩️ 撤销</button>
               <button id="btnExHnClear" class="hn-btn danger" type="button">🗑️ 清空</button>
               <button id="btnExHnBg" class="hn-btn" type="button">${exBgLabels[exPrefs.bg] || "📃 横线"}</button>
@@ -3246,7 +3422,7 @@
             <div id="exHnCanvasWrap" class="hn-canvas-wrap bg-${exPrefs.bg}" style="height:${exHeights[exPrefs.heightIdx] || 340}px;">
               <canvas id="exHnCanvas" class="hn-canvas"></canvas>
               <div id="exHnPlaceholder" class="hn-placeholder ${examHandStrokes.length ? "hidden" : ""}">
-                ✏️ 无限可拖动作答板：普通电容笔直接写解题步骤，双指或点「✋ 拖动」可自由拖移缩放（自动保存）
+                ${isPalmRejectEnabled() ? "🛡️ 防误触已开启：仅电容笔可写解题步骤，手碰不留痕 · 双指可自由缩放拖移（自动保存）" : "✏️ 无限可拖动作答板：手指与电容笔均可书写，双指或点「✋ 拖动」可自由拖移缩放（自动保存）"}
               </div>
               <div class="hn-hud" aria-label="作答画布导航">
                 <button id="btnExHnZoomOut" class="hn-hud-btn" type="button" title="缩小">－</button>
@@ -4543,8 +4719,11 @@
     scratch.pointers.clear();
     scratch.pinchState = null;
     scratch.panning = false;
+    scratch.panPointerId = null;
     scratch.drawing = false;
+    scratch.drawPointerId = null;
     scratch.currentStroke = null;
+    applyPalmRejectUI();
     resizeScratchCanvas();
     document.querySelectorAll('.dock-btn[data-tool="scratch"]').forEach((b) => b.classList.add("active"));
   }
@@ -4554,6 +4733,8 @@
     scratch.pointers.clear();
     scratch.pinchState = null;
     scratch.panning = false;
+    scratch.panPointerId = null;
+    scratch.drawPointerId = null;
     scratch.canvas.classList.remove("panning");
     ui.scratchOpen = false;
     const ov = document.getElementById("scratchOverlay");
@@ -4577,13 +4758,81 @@
     };
   }
 
-  // Pointer Events 支持普通电容笔 / 手指 / 鼠标，并内置随时双指拖动缩放 + 单指拖动模式
+  // Pointer Events 支持电容笔 / 鼠标 / 手指（防误触开启时屏蔽手掌/手指书写，仅保留双指缩放）
   scratch.canvas.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    try { scratch.canvas.setPointerCapture(e.pointerId); } catch {}
-    scratch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const palmReject = isPalmRejectEnabled();
+    const isTouch = e.pointerType === "touch";
 
-    // 双指触控：立即进入双指拖动 + 缩放（同时自动撤销刚落下的第一指误触点）
+    if (palmReject && isTouch) {
+      // 防误触开启时：电容笔正在书写，完全忽略手掌/手指误触
+      if (scratch.drawing) return;
+      try { scratch.canvas.setPointerCapture(e.pointerId); } catch {}
+      scratch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (scratch.pointers.size >= 2) {
+        scratch.panning = false;
+        scratch.panPointerId = null;
+        scratch.panStart = null;
+        scratch.canvas.classList.remove("panning");
+        const m = getTwoPointerMetrics();
+        if (m) {
+          scratch.pinchState = {
+            dist: m.dist,
+            midX: m.midX,
+            midY: m.midY,
+            viewX: scratch.viewX,
+            viewY: scratch.viewY,
+            zoom: scratch.zoom,
+          };
+        }
+        return;
+      }
+      if (scratch.mode === "pan") {
+        scratch.panning = true;
+        scratch.panPointerId = e.pointerId;
+        scratch.canvas.classList.add("panning");
+        scratch.panStart = { x: e.clientX, y: e.clientY, viewX: scratch.viewX, viewY: scratch.viewY };
+      }
+      // 单指/手掌在笔或橡皮模式下不留任何痕迹
+      return;
+    }
+
+    try { scratch.canvas.setPointerCapture(e.pointerId); } catch {}
+
+    if (palmReject && !isTouch) {
+      if (scratch.mode === "pan" || e.button === 1 || e.button === 2) {
+        scratch.panning = true;
+        scratch.panPointerId = e.pointerId;
+        scratch.canvas.classList.add("panning");
+        scratch.panStart = { x: e.clientX, y: e.clientY, viewX: scratch.viewX, viewY: scratch.viewY };
+        return;
+      }
+      if (scratch.drawing && scratch.drawPointerId != null && scratch.drawPointerId !== e.pointerId) return;
+      scratch.pinchState = null;
+      scratch.panning = false;
+      scratch.panPointerId = null;
+      scratch.panStart = null;
+      scratch.canvas.classList.remove("panning");
+      scratch.pointers.clear();
+      scratch.drawing = true;
+      scratch.drawPointerId = e.pointerId;
+      scratch.strokeStartTime = Date.now();
+      const baseSize = scratch.sizes[scratch.sizeIdx];
+      const penFactor = e.pointerType === "pen" && e.pressure > 0 ? 0.75 + e.pressure * 0.6 : 1;
+      const wpt = screenToWorld(e.clientX, e.clientY);
+      scratch.currentStroke = {
+        mode: scratch.mode,
+        color: scratch.color,
+        size: (baseSize * penFactor) / scratch.zoom,
+        points: [wpt],
+      };
+      applyScratchTransform();
+      drawStrokePath(scratch.ctx, scratch.currentStroke);
+      return;
+    }
+
+    // 防误触关闭：保留原有单指书写 + 双指拖动缩放逻辑
+    scratch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (scratch.pointers.size >= 2) {
       if (scratch.drawing) {
         const quickDot = Date.now() - scratch.strokeStartTime < 180 || (scratch.currentStroke && scratch.currentStroke.points.length <= 4);
@@ -4592,10 +4841,12 @@
           if (scratch.strokes.length > 800) scratch.strokes.shift();
         }
         scratch.drawing = false;
+        scratch.drawPointerId = null;
         scratch.currentStroke = null;
         redrawAllStrokes();
       }
       scratch.panning = false;
+      scratch.panPointerId = null;
       const m = getTwoPointerMetrics();
       if (m) {
         scratch.pinchState = {
@@ -4610,16 +4861,16 @@
       return;
     }
 
-    // 单指/电容笔：拖动模式（或鼠标中键/右键）拖动画布
     if (scratch.mode === "pan" || e.button === 1 || e.button === 2) {
       scratch.panning = true;
+      scratch.panPointerId = e.pointerId;
       scratch.canvas.classList.add("panning");
       scratch.panStart = { x: e.clientX, y: e.clientY, viewX: scratch.viewX, viewY: scratch.viewY };
       return;
     }
 
-    // 单指/电容笔：正常书写或擦除（转换至世界坐标）
     scratch.drawing = true;
+    scratch.drawPointerId = e.pointerId;
     scratch.strokeStartTime = Date.now();
     const baseSize = scratch.sizes[scratch.sizeIdx];
     const penFactor = e.pointerType === "pen" && e.pressure > 0 ? 0.75 + e.pressure * 0.6 : 1;
@@ -4635,12 +4886,15 @@
   });
 
   scratch.canvas.addEventListener("pointermove", (e) => {
-    if (!scratch.pointers.has(e.pointerId)) return;
+    const isActiveDraw = scratch.drawing && e.pointerId === scratch.drawPointerId;
+    const isActivePan = scratch.panning && e.pointerId === scratch.panPointerId;
+    const isTracked = scratch.pointers.has(e.pointerId);
+    if (!isActiveDraw && !isActivePan && !isTracked) return;
     e.preventDefault();
-    scratch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (isTracked) scratch.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     // 双指拖动 + 缩放
-    if (scratch.pointers.size >= 2 && scratch.pinchState) {
+    if (!scratch.drawing && scratch.pointers.size >= 2 && scratch.pinchState) {
       const m = getTwoPointerMetrics();
       if (!m) return;
       const ps = scratch.pinchState;
@@ -4655,7 +4909,7 @@
     }
 
     // 单指拖动模式
-    if (scratch.panning && scratch.panStart) {
+    if (isActivePan && scratch.panStart) {
       scratch.viewX = scratch.panStart.viewX + (e.clientX - scratch.panStart.x);
       scratch.viewY = scratch.panStart.viewY + (e.clientY - scratch.panStart.y);
       redrawAllStrokes();
@@ -4663,7 +4917,7 @@
     }
 
     // 书写 / 擦除
-    if (!scratch.drawing || !scratch.currentStroke) return;
+    if (!isActiveDraw || !scratch.currentStroke) return;
     const pts = scratch.currentStroke.points;
     const last = pts[pts.length - 1];
     const wpt = screenToWorld(e.clientX, e.clientY);
@@ -4705,6 +4959,7 @@
   function finishStroke() {
     if (!scratch.drawing) return;
     scratch.drawing = false;
+    scratch.drawPointerId = null;
     if (scratch.currentStroke && scratch.currentStroke.points.length) {
       scratch.strokes.push(scratch.currentStroke);
       if (scratch.strokes.length > 800) scratch.strokes.shift();
@@ -4717,12 +4972,13 @@
     if (scratch.pointers.size < 2) {
       scratch.pinchState = null;
     }
-    if (scratch.panning && scratch.pointers.size === 0) {
+    if (scratch.panning && (e.pointerId === scratch.panPointerId || scratch.pointers.size === 0)) {
       scratch.panning = false;
+      scratch.panPointerId = null;
       scratch.panStart = null;
       scratch.canvas.classList.remove("panning");
     }
-    if (scratch.drawing && scratch.pointers.size === 0) {
+    if (scratch.drawing && e.pointerId === scratch.drawPointerId) {
       finishStroke();
     }
   }
@@ -5633,6 +5889,19 @@
     });
   })();
 
+  // 手写防误触开关（画板工具栏与设置弹窗联动）
+  document.addEventListener("click", (e) => {
+    const toggleBtn = e.target && e.target.closest ? e.target.closest("[data-palm-reject-toggle]") : null;
+    if (toggleBtn) {
+      e.preventDefault();
+      togglePalmReject();
+    }
+  });
+  const btnSettingPalmReject = document.getElementById("btnSettingPalmReject");
+  if (btnSettingPalmReject) {
+    btnSettingPalmReject.onclick = togglePalmReject;
+  }
+
   window.addEventListener("resize", () => {
     if (state.ambient && FX.ambient !== "none") resizeAmbient();
     if (ui.scratchOpen) resizeScratchCanvas();
@@ -5662,6 +5931,7 @@
   function applyLoadedStateToUI(showRestoreNotice = false) {
     applyThemeUI();
     applyAmbientUI();
+    applyPalmRejectUI();
     const restored = restoreSessionFromState();
     ui.exam = restoreExamFromState();
     renderChapterTree();

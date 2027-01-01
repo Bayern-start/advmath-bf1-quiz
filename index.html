@@ -282,6 +282,7 @@
         <button class="scratch-tool-btn" id="btnPenSize" title="切换笔触粗细">细</button>
         <button class="scratch-tool-btn" id="btnEraserMode" title="橡皮擦">🧽 擦</button>
         <button class="scratch-tool-btn" id="btnPanMode" title="拖动画布（也支持随时双指拖动）">✋ 拖动</button>
+        <button class="scratch-tool-btn active" id="btnScratchPalmReject" data-palm-reject-toggle type="button" title="防误触：开启后仅电容笔/鼠标可书写，手掌触碰不留痕">🛡️ 防误触</button>
       </div>
       <div class="scratch-divider"></div>
       <div class="scratch-group">
@@ -293,7 +294,7 @@
       <button class="scratch-close-btn" id="btnCloseScratch">完成 ✕</button>
     </div>
     <canvas id="scratchCanvas"></canvas>
-    <div class="scratch-pan-hint" id="scratchPanHint">无限画布：双指可随时拖动缩放，或点「✋ 拖动」单指拖移</div>
+    <div class="scratch-pan-hint" id="scratchPanHint">🛡️ 防误触已开启：仅电容笔可书写，手碰不留痕 · 双指可随时拖动缩放</div>
     <div class="scratch-hud" aria-label="草稿纸画布导航">
       <button class="scratch-hud-btn" id="btnScratchZoomOut" type="button" title="缩小画布">－</button>
       <button class="scratch-hud-btn scratch-hud-zoom" id="btnScratchZoomReset" type="button" title="重置缩放为 100%">100%</button>
@@ -341,6 +342,13 @@
             <div class="setting-sub">低功耗柔和动效，专注刷题可随时关闭</div>
           </div>
           <button id="btnSettingAmbient" class="pill-btn">已开启</button>
+        </div>
+        <div class="setting-row" id="settingPalmRejectRow">
+          <div>
+            <div class="setting-title">🛡️ 手写防误触（仅电容笔书写）</div>
+            <div class="setting-sub">开启后手掌/手指触碰画板不留痕迹，仅响应电容笔（如 Apple Pencil 等主动笔）与鼠标；双指仍可缩放画布</div>
+          </div>
+          <button id="btnSettingPalmReject" class="pill-btn active" type="button">已开启</button>
         </div>
         <hr class="soft-hr">
         <div class="setting-block">

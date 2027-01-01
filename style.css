@@ -3206,3 +3206,21 @@ mark.kb-hl.current {
   display: none;
 }
 
+/* ==========================================================================
+   手写防误触（仅电容笔书写）适配样式
+   ========================================================================== */
+[data-palm-reject="on"] .q-stem-stage.drawing-active .stem-draw-canvas {
+  touch-action: pan-y pinch-zoom;
+}
+[data-palm-reject-toggle].active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+#btnSettingPalmReject.active {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+
